@@ -36,6 +36,7 @@ namespace
 
 CommandProcessor::CommandProcessor()
 {
+    motionController.initialize();
 }
 
 void CommandProcessor::process(const Packet& packet)
