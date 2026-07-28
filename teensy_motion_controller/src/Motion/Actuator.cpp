@@ -2,39 +2,92 @@
 
 #include <Arduino.h>
 
-Actuator::Actuator()
-    : currentPosition_(0.0f),
-      targetPosition_(0.0f),
-      moving_(false)
+Actuator::Actuator(uint8_t rpwmPin,
+                   uint8_t lpwmPin,
+                   uint8_t rightEnablePin,
+                   uint8_t leftEnablePin,
+                   uint8_t potentiometerPin)
+    : rpwmPin_(rpwmPin),
+      lpwmPin_(lpwmPin),
+      rightEnablePin_(rightEnablePin),
+      leftEnablePin_(leftEnablePin),
+      potentiometerPin_(potentiometerPin),
+      currentPositionADC_(0),
+      targetPositionADC_(0),
+      targetValid_(false)
 {
 }
 
 void Actuator::initialize()
 {
+    pinMode(rpwmPin_, OUTPUT);
+    pinMode(lpwmPin_, OUTPUT);
+    pinMode(rightEnablePin_, OUTPUT);
+    pinMode(leftEnablePin_, OUTPUT);
+    pinMode(potentiometerPin_, INPUT);
+
+    digitalWrite(rightEnablePin_, HIGH);
+    digitalWrite(leftEnablePin_, HIGH);
+
+    drive(0);
 }
 
-bool Actuator::moveTo(float position)
+void Actuator::drive(int pwm)
 {
-    targetPosition_ = position;
-    moving_ = true;
+    if (pwm > 255)
+    {
+        pwm = 255;
+    }
+    else if (pwm < -255)
+    {
+        pwm = -255;
+    }
 
-    Serial.print("Target Position = ");
-    Serial.println(position);
-
-    return true;
+    if (pwm > 0)
+    {
+        analogWrite(rpwmPin_, 0);
+        analogWrite(lpwmPin_, -pwm);
+    }
+    else if (pwm < 0)
+    {
+        analogWrite(rpwmPin_, pwm);
+        analogWrite(lpwmPin_, 0);
+    }
+    else
+    {
+        analogWrite(rpwmPin_, 0);
+        analogWrite(lpwmPin_, 0);
+    }
 }
 
-void Actuator::stop()
+int Actuator::readPositionADC()
 {
-    moving_ = false;
+    currentPositionADC_ = analogRead(potentiometerPin_);
+    return currentPositionADC_;
 }
 
-float Actuator::currentPosition() const
+int Actuator::currentPositionADC() const
 {
-    return currentPosition_;
+    return currentPositionADC_;
 }
 
-bool Actuator::isMoving() const
+void Actuator::setTargetPositionADC(int target)
 {
-    return moving_;
+    targetPositionADC_ = target;
+    targetValid_ = true;
+}
+
+bool Actuator::hasTarget() const
+{
+    return targetValid_;
+}
+
+int Actuator::targetPositionADC() const
+{
+    return targetPositionADC_;
+}
+
+void Actuator::clearTarget()
+{
+    targetValid_ = false;
 }

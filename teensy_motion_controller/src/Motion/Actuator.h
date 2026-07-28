@@ -1,22 +1,39 @@
 #pragma once
 
+#include <cstdint>
+
 class Actuator
 {
 public:
-    Actuator();
+    Actuator(uint8_t rpwmPin,
+             uint8_t lpwmPin,
+             uint8_t rightEnablePin,
+             uint8_t leftEnablePin,
+             uint8_t potentiometerPin);
 
     void initialize();
 
-    bool moveTo(float position);
+    void drive(int pwm);
 
-    void stop();
+    int readPositionADC();
 
-    float currentPosition() const;
+    int currentPositionADC() const;
 
-    bool isMoving() const;
+    void setTargetPositionADC(int target);
+
+    bool hasTarget() const;
+
+    int targetPositionADC() const;
+
+    void clearTarget();
 
 private:
-    float currentPosition_;
-    float targetPosition_;
-    bool moving_;
+    uint8_t rpwmPin_;
+    uint8_t lpwmPin_;
+    uint8_t rightEnablePin_;
+    uint8_t leftEnablePin_;
+    uint8_t potentiometerPin_;
+    int currentPositionADC_;
+    int targetPositionADC_;
+    bool targetValid_;
 };

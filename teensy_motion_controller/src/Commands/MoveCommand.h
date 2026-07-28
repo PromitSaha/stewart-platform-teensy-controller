@@ -14,5 +14,5 @@ public:
     void execute(const Packet& packet) override;
 
 private:
-    MotionController& motionController;
+    MotionController& motionController_;
 };

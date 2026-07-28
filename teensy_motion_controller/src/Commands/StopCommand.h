@@ -1,7 +1,8 @@
 #pragma once
 
 #include "ICommand.h"
-#include "../Motion/MotionController.h"
+
+class MotionController;
 
 class StopCommand : public ICommand
 {

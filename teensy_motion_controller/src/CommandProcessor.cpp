@@ -2,41 +2,20 @@
 
 #include <cstring>
 
-#include "Commands/ICommand.h"
-#include "Commands/PingCommand.h"
-#include "Commands/StatusCommand.h"
-#include "Commands/StopCommand.h"
-#include "Commands/VersionCommand.h"
-#include "Commands/MoveCommand.h"
 #include "Motion/MotionController.h"
 #include "Response.h"
 
-namespace
+CommandProcessor::CommandProcessor(
+    MotionController& motionController)
+    : stopCommand_(motionController),
+      moveCommand_(motionController),
+      commands_{
+          &pingCommand_,
+          &versionCommand_,
+          &statusCommand_,
+          &stopCommand_,
+          &moveCommand_}
 {
-    MotionController motionController;
-
-    PingCommand pingCommand;
-    VersionCommand versionCommand;
-    StatusCommand statusCommand;
-    StopCommand stopCommand(motionController);
-    MoveCommand moveCommand(motionController);
-
-    ICommand* commands[] =
-    {
-        &pingCommand,
-        &versionCommand,
-        &statusCommand,
-        &stopCommand,
-        &moveCommand
-    };
-
-    constexpr size_t NUM_COMMANDS =
-        sizeof(commands) / sizeof(commands[0]);
-}
-
-CommandProcessor::CommandProcessor()
-{
-    motionController.initialize();
 }
 
 void CommandProcessor::process(const Packet& packet)
@@ -46,11 +25,11 @@ void CommandProcessor::process(const Packet& packet)
         return;
     }
 
-    for (size_t i = 0; i < NUM_COMMANDS; ++i)
+    for (ICommand* command : commands_)
     {
-        if (std::strcmp(packet.command, commands[i]->name()) == 0)
+        if (std::strcmp(packet.command, command->name()) == 0)
         {
-            commands[i]->execute(packet);
+            command->execute(packet);
             return;
         }
     }

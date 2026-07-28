@@ -1,11 +1,13 @@
 #include "MoveCommand.h"
 
+#include "../Config.h"
 #include "../Motion/MotionController.h"
 #include "../Response.h"
 #include "../utils/ArgumentParser.h"
+#include "../utils/PositionConverter.h"
 
 MoveCommand::MoveCommand(MotionController& motionController)
-    : motionController(motionController)
+    : motionController_(motionController)
 {
 }
 
@@ -19,7 +21,7 @@ void MoveCommand::execute(const Packet& packet)
     ArgumentParser parser(packet.arguments);
 
     int actuator;
-    float position;
+    float positionMM;
 
     if (!parser.getInt(actuator))
     {
@@ -27,7 +29,7 @@ void MoveCommand::execute(const Packet& packet)
         return;
     }
 
-    if (!parser.getFloat(position))
+    if (!parser.getFloat(positionMM))
     {
         Response::error("Missing position");
         return;
@@ -39,13 +41,17 @@ void MoveCommand::execute(const Packet& packet)
         return;
     }
 
-    if (position < 0.0f || position > 202.0f)
+    if (positionMM < ACTUATOR_MIN_MM ||
+        positionMM > ACTUATOR_MAX_MM)
     {
         Response::error("Invalid position");
         return;
     }
 
-    if (motionController.move(actuator, position))
+    const int targetADC = PositionConverter::mmToADC(positionMM);
+
+    if (motionController_.moveToPosition(
+            static_cast<size_t>(actuator), targetADC))
     {
         Response::ok();
     }

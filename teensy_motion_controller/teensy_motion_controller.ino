@@ -2,13 +2,17 @@
 #include "src/Packet.h"
 #include "src/SerialParser.h"
 #include "src/CommandProcessor.h"
+#include "src/Motion/MotionController.h"
+#include "src/utils/PositionConverter.h"
 
 SerialParser parser;
-CommandProcessor commandProcessor;
+MotionController motionController;
+CommandProcessor commandProcessor(motionController);
 
 void setup()
 {
     Serial.begin(SERIAL_BAUD);
+    motionController.initialize();
 
     while (!Serial && millis() < 5000)
     {
@@ -27,13 +31,20 @@ void loop()
         commandProcessor.process(packet);
     }
 
+    motionController.update();
+
     static uint32_t lastPrint = 0;
 
     if (millis() - lastPrint >= 100)
     {
         lastPrint = millis();
 
+        const int currentADC =
+            motionController.status(0).currentPositionADC;
+
         Serial.print("ADC: ");
-        Serial.println(analogRead(MOTOR0_POT));
+        Serial.println(currentADC);
+        Serial.print("Position mm: ");
+        Serial.println(PositionConverter::adcToMM(currentADC));
     }
 }

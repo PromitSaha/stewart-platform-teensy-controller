@@ -5,11 +5,18 @@
 #include <Arduino.h>
 
 constexpr uint32_t SERIAL_BAUD = 115200;
-constexpr uint8_t NUM_ACTUATORS = 6;
+constexpr size_t NUM_ACTUATORS = 1;
 constexpr size_t MAX_COMMAND_LENGTH = 128;
 constexpr size_t MAX_RESPONSE_LENGTH = 128;
 constexpr auto FIRMWARE_VERSION = "Stewart Motion Controller v1.0";
 
+constexpr int DEFAULT_MOVE_PWM = 100;
+constexpr int HOMING_PWM = 50;
+constexpr int ACTUATOR_MIN_ADC = 85;
+constexpr int ACTUATOR_MAX_ADC = 937;
+constexpr float ACTUATOR_MIN_MM = 0.0f;
+constexpr float ACTUATOR_MAX_MM = 202.0f;
+constexpr int POSITION_TOLERANCE_ADC = 5;
 
 // ===========================
 // Motor 0 Pins
