@@ -18,7 +18,7 @@ namespace
     PingCommand pingCommand;
     VersionCommand versionCommand;
     StatusCommand statusCommand;
-    StopCommand stopCommand;
+    StopCommand stopCommand(motionController);
     MoveCommand moveCommand(motionController);
 
     ICommand* commands[] =

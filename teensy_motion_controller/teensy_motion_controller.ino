@@ -26,4 +26,14 @@ void loop()
     {
         commandProcessor.process(packet);
     }
+
+    static uint32_t lastPrint = 0;
+
+    if (millis() - lastPrint >= 100)
+    {
+        lastPrint = millis();
+
+        Serial.print("ADC: ");
+        Serial.println(analogRead(MOTOR0_POT));
+    }
 }

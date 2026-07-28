@@ -2,6 +2,11 @@
 
 #include "../Response.h"
 
+StopCommand::StopCommand(MotionController& motionController)
+    : motionController_(motionController)
+{
+}
+
 const char* StopCommand::name() const
 {
     return "STOP";
@@ -9,5 +14,6 @@ const char* StopCommand::name() const
 
 void StopCommand::execute(const Packet&)
 {
+    motionController_.stop();
     Response::ok();
 }
