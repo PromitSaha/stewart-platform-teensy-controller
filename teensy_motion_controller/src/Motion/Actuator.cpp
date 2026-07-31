@@ -34,6 +34,9 @@ void Actuator::initialize()
 
 void Actuator::drive(int pwm)
 {
+    // analogWrite(rpwmPin_, 0);
+    // analogWrite(lpwmPin_, 100);
+    
     if (pwm > 255)
     {
         pwm = 255;
