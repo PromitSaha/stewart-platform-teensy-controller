@@ -2,6 +2,9 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
+#include <cstdlib>
+
 Actuator::Actuator(uint8_t rpwmPin,
                    uint8_t lpwmPin,
                    uint8_t rightEnablePin,
@@ -34,26 +37,17 @@ void Actuator::initialize()
 
 void Actuator::drive(int pwm)
 {
-    // analogWrite(rpwmPin_, 0);
-    // analogWrite(lpwmPin_, 100);
-    
-    if (pwm > 255)
-    {
-        pwm = 255;
-    }
-    else if (pwm < -255)
-    {
-        pwm = -255;
-    }
+    pwm = std::clamp(pwm, -255, 255);
+    const int magnitude = std::abs(pwm);
 
     if (pwm > 0)
     {
         analogWrite(rpwmPin_, 0);
-        analogWrite(lpwmPin_, -pwm);
+        analogWrite(lpwmPin_, magnitude);
     }
     else if (pwm < 0)
     {
-        analogWrite(rpwmPin_, pwm);
+        analogWrite(rpwmPin_, magnitude);
         analogWrite(lpwmPin_, 0);
     }
     else

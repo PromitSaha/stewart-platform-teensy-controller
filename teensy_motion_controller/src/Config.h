@@ -11,9 +11,9 @@ constexpr size_t MAX_RESPONSE_LENGTH = 128;
 constexpr auto FIRMWARE_VERSION = "Stewart Motion Controller v1.0";
 
 constexpr int DEFAULT_MOVE_PWM = 100;
-constexpr float POSITION_KP = 0.25f;
-constexpr int MIN_MOVE_PWM = 35;
-constexpr int MAX_MOVE_PWM = 150;
+constexpr float POSITION_KP = 0.8f;
+constexpr int MIN_MOVE_PWM = 45;
+constexpr int MAX_MOVE_PWM = 220;
 constexpr int HOMING_PWM = 50;
 constexpr int ACTUATOR_MIN_ADC = 85;
 constexpr int ACTUATOR_MAX_ADC = 937;
