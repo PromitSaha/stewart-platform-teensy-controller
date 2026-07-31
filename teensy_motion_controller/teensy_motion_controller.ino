@@ -40,11 +40,11 @@ void loop()
         lastPrint = millis();
 
         // const int currentADC =
-        //     motionController.status(0).currentPositionADC;
+        //     motionController.status(6).currentPositionADC;
 
         // Serial.print("ADC: ");
         // Serial.println(currentADC);
         // Serial.print("Position mm: ");
-        // Serial.println(PositionConverter::adcToMM(currentADC));
+        // Serial.println(PositionConverter::adcToMM(6, currentADC));
     }
 }

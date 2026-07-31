@@ -2,13 +2,31 @@
 
 #include <Arduino.h>
 
+namespace
+{
+constexpr size_t ACTUATOR_6_INDEX = 5;
+}
+
 MotionController::MotionController()
     : actuators_{
-          Actuator(MOTOR0_RPWM,
-                   MOTOR0_LPWM,
-                   MOTOR0_REN,
-                   MOTOR0_LEN,
-                   MOTOR0_POT)},
+          Actuator(ACTUATOR_CONFIGS[0].rpwmPin,
+                   ACTUATOR_CONFIGS[0].lpwmPin,
+                   ACTUATOR_CONFIGS[0].potPin),
+          Actuator(ACTUATOR_CONFIGS[1].rpwmPin,
+                   ACTUATOR_CONFIGS[1].lpwmPin,
+                   ACTUATOR_CONFIGS[1].potPin),
+          Actuator(ACTUATOR_CONFIGS[2].rpwmPin,
+                   ACTUATOR_CONFIGS[2].lpwmPin,
+                   ACTUATOR_CONFIGS[2].potPin),
+          Actuator(ACTUATOR_CONFIGS[3].rpwmPin,
+                   ACTUATOR_CONFIGS[3].lpwmPin,
+                   ACTUATOR_CONFIGS[3].potPin),
+          Actuator(ACTUATOR_CONFIGS[4].rpwmPin,
+                   ACTUATOR_CONFIGS[4].lpwmPin,
+                   ACTUATOR_CONFIGS[4].potPin),
+          Actuator(ACTUATOR_CONFIGS[5].rpwmPin,
+                   ACTUATOR_CONFIGS[5].lpwmPin,
+                   ACTUATOR_CONFIGS[5].potPin)},
       currentPositionADC_{},
       targetPositionADC_{},
       targetValid_{},
@@ -29,7 +47,10 @@ void MotionController::initialize()
 {
     for (size_t i = 0; i < NUM_ACTUATORS; ++i)
     {
-        actuators_[i].initialize();
+        if (ACTUATOR_CONFIGS[i].configured)
+        {
+            actuators_[i].initialize();
+        }
     }
 
     controllerState_ = ControllerState::Idle;
@@ -42,7 +63,7 @@ bool MotionController::home()
         return false;
     }
 
-    constexpr size_t actuator = 0;
+    constexpr size_t actuator = ACTUATOR_6_INDEX;
 
     controllerState_ = ControllerState::Homing;
     clearTarget(actuator);
@@ -54,7 +75,8 @@ bool MotionController::home()
         currentPositionADC_[actuator] =
             actuators_[actuator].readPositionADC();
     }
-    while (currentPositionADC_[actuator] > ACTUATOR_MIN_ADC);
+    while (currentPositionADC_[actuator] >
+           ACTUATOR_CONFIGS[actuator].minADC);
 
     actuators_[actuator].drive(0);
     homePositionADC_ = currentPositionADC_[actuator];
@@ -71,9 +93,16 @@ bool MotionController::isHomed() const
     return homed_;
 }
 
-bool MotionController::moveToPosition(size_t axis, int targetADC)
+bool MotionController::moveToPosition(size_t actuatorId, int targetADC)
 {
-    if (axis >= NUM_ACTUATORS)
+    if (actuatorId < 1 || actuatorId > NUM_ACTUATORS)
+    {
+        return false;
+    }
+
+    const size_t axis = actuatorId - 1;
+
+    if (!ACTUATOR_CONFIGS[axis].configured)
     {
         return false;
     }
@@ -85,9 +114,16 @@ bool MotionController::moveToPosition(size_t axis, int targetADC)
     return true;
 }
 
-void MotionController::stop(size_t axis)
+void MotionController::stop(size_t actuatorId)
 {
-    if (axis >= NUM_ACTUATORS)
+    if (actuatorId < 1 || actuatorId > NUM_ACTUATORS)
+    {
+        return;
+    }
+
+    const size_t axis = actuatorId - 1;
+
+    if (!ACTUATOR_CONFIGS[axis].configured)
     {
         return;
     }
@@ -103,7 +139,7 @@ void MotionController::stopAll()
 
     for (size_t i = 0; i < NUM_ACTUATORS; ++i)
     {
-        stop(i);
+        stop(i + 1);
     }
 
     controllerState_ = ControllerState::Idle;
@@ -118,6 +154,11 @@ void MotionController::update()
 
     for (size_t i = 0; i < NUM_ACTUATORS; ++i)
     {
+        if (!ACTUATOR_CONFIGS[i].configured)
+        {
+            continue;
+        }
+
         currentPositionADC_[i] = actuators_[i].readPositionADC();
 
         const int output = controlAlgorithm_.computeOutput(
@@ -135,9 +176,11 @@ void MotionController::update()
         }
 
         const bool movingTowardMinimum =
-            output < 0 && currentPositionADC_[i] <= ACTUATOR_MIN_ADC;
+            output < 0 &&
+            currentPositionADC_[i] <= ACTUATOR_CONFIGS[i].minADC;
         const bool movingTowardMaximum =
-            output > 0 && currentPositionADC_[i] >= ACTUATOR_MAX_ADC;
+            output > 0 &&
+            currentPositionADC_[i] >= ACTUATOR_CONFIGS[i].maxADC;
 
         if (movingTowardMinimum || movingTowardMaximum)
         {
@@ -204,9 +247,9 @@ MotionState MotionController::state(size_t actuator) const
     return state_[actuator];
 }
 
-const MotionStatus& MotionController::status(size_t actuator) const
+const MotionStatus& MotionController::status(size_t actuatorId) const
 {
-    return status_[actuator];
+    return status_[actuatorId - 1];
 }
 
 void MotionController::setFault(FaultCode fault)
@@ -222,7 +265,11 @@ void MotionController::setFault(FaultCode fault)
 
     for (size_t i = 0; i < NUM_ACTUATORS; ++i)
     {
-        actuators_[i].drive(0);
+        if (ACTUATOR_CONFIGS[i].configured)
+        {
+            actuators_[i].drive(0);
+        }
+
         clearTarget(i);
         state_[i] = MotionState::Stopped;
         refreshStatus(i, 0);

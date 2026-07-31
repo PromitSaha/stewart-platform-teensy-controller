@@ -35,7 +35,7 @@ void MoveCommand::execute(const Packet& packet)
         return;
     }
 
-    if (actuator < 0 || actuator >= 6)
+    if (actuator < 1 || actuator > 6)
     {
         Response::error("Invalid actuator");
         return;
@@ -48,7 +48,8 @@ void MoveCommand::execute(const Packet& packet)
         return;
     }
 
-    const int targetADC = PositionConverter::mmToADC(positionMM);
+    const int targetADC = PositionConverter::mmToADC(
+        static_cast<size_t>(actuator), positionMM);
 
     if (motionController_.moveToPosition(
             static_cast<size_t>(actuator), targetADC))

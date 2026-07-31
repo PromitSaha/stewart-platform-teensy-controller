@@ -7,13 +7,9 @@
 
 Actuator::Actuator(uint8_t rpwmPin,
                    uint8_t lpwmPin,
-                   uint8_t rightEnablePin,
-                   uint8_t leftEnablePin,
                    uint8_t potentiometerPin)
     : rpwmPin_(rpwmPin),
       lpwmPin_(lpwmPin),
-      rightEnablePin_(rightEnablePin),
-      leftEnablePin_(leftEnablePin),
       potentiometerPin_(potentiometerPin),
       currentPositionADC_(0),
       targetPositionADC_(0),
@@ -25,12 +21,7 @@ void Actuator::initialize()
 {
     pinMode(rpwmPin_, OUTPUT);
     pinMode(lpwmPin_, OUTPUT);
-    pinMode(rightEnablePin_, OUTPUT);
-    pinMode(leftEnablePin_, OUTPUT);
     pinMode(potentiometerPin_, INPUT);
-
-    digitalWrite(rightEnablePin_, HIGH);
-    digitalWrite(leftEnablePin_, HIGH);
 
     drive(0);
 }

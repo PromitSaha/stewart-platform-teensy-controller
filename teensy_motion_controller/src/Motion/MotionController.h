@@ -56,9 +56,9 @@ public:
 
     bool isHomed() const;
 
-    bool moveToPosition(size_t axis, int targetADC);
+    bool moveToPosition(size_t actuatorId, int targetADC);
 
-    void stop(size_t axis);
+    void stop(size_t actuatorId);
 
     void stopAll();
 
@@ -76,7 +76,7 @@ public:
 
     MotionState state(size_t actuator) const;
 
-    const MotionStatus& status(size_t actuator) const;
+    const MotionStatus& status(size_t actuatorId) const;
 
     void setFault(FaultCode fault);
 

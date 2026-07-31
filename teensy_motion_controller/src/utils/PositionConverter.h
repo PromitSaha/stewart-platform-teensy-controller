@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
+
 class PositionConverter
 {
 public:
-    static int mmToADC(float mm);
+    static int mmToADC(size_t actuatorId, float mm);
 
-    static float adcToMM(int adc);
+    static float adcToMM(size_t actuatorId, int adc);
 };
