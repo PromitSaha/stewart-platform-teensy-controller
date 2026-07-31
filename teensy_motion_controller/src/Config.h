@@ -17,12 +17,12 @@ struct ActuatorConfig
 
 constexpr ActuatorConfig ACTUATOR_CONFIGS[6] =
 {
-    {1, 2, A5, 85, 937, true}, // Actuator 1
-    {3, 4, A4, 85, 937, true}, // Actuator 2
-    {5, 6, A3, 85, 937, true}, // Actuator 3
-    {7, 8, A2, 85, 937, true}, // Actuator 4
-    {9, 10, A1, 85, 937, true}, // Actuator 5
-    {11, 12, A0, 85, 937, true}   // Actuator 6
+    {1, 2, A5, 55, 902, true}, // Actuator 1
+    {3, 4, A4, 85, 931, true}, // Actuator 2
+    {5, 6, A3, 1, 853, true}, // Actuator 3
+    {7, 8, A2, 85, 931, true}, // Actuator 4
+    {9, 10, A1, 87, 936, true}, // Actuator 5
+    {11, 12, A0, 87, 934, true}   // Actuator 6
 };
 
 constexpr uint32_t SERIAL_BAUD = 115200;

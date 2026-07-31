@@ -3,7 +3,6 @@
 #include "src/SerialParser.h"
 #include "src/CommandProcessor.h"
 #include "src/Motion/MotionController.h"
-#include "src/utils/PositionConverter.h"
 
 SerialParser parser;
 MotionController motionController;
@@ -33,18 +32,28 @@ void loop()
 
     motionController.update();
 
-    static uint32_t lastPrint = 0;
+    // static uint32_t lastPrint = 0;
 
-    if (millis() - lastPrint >= 100)
-    {
-        lastPrint = millis();
+    // if (millis() - lastPrint >= 100)
+    // {
+    //     lastPrint = millis();
 
-        // const int currentADC =
-        //     motionController.status(6).currentPositionADC;
+    //     for (size_t actuatorId = 1;
+    //          actuatorId <= NUM_ACTUATORS;
+    //          ++actuatorId)
+    //     {
+    //         Serial.print("A");
+    //         Serial.print(actuatorId);
+    //         Serial.print(": ");
+    //         Serial.print(
+    //             motionController.status(actuatorId).currentPositionADC);
 
-        // Serial.print("ADC: ");
-        // Serial.println(currentADC);
-        // Serial.print("Position mm: ");
-        // Serial.println(PositionConverter::adcToMM(6, currentADC));
-    }
+    //         if (actuatorId < NUM_ACTUATORS)
+    //         {
+    //             Serial.print("  ");
+    //         }
+    //     }
+
+    //     Serial.println("");
+    // }
 }

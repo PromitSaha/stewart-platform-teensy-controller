@@ -58,6 +58,8 @@ public:
 
     bool moveToPosition(size_t actuatorId, int targetADC);
 
+    bool setManualPWM(size_t actuatorId, int pwm);
+
     void stop(size_t actuatorId);
 
     void stopAll();
@@ -95,6 +97,8 @@ private:
     std::array<int, NUM_ACTUATORS> currentPositionADC_;
     std::array<int, NUM_ACTUATORS> targetPositionADC_;
     std::array<bool, NUM_ACTUATORS> targetValid_;
+    std::array<bool, NUM_ACTUATORS> manualPWMActive_;
+    std::array<int, NUM_ACTUATORS> manualPWMOutput_;
     std::array<MotionState, NUM_ACTUATORS> state_;
     std::array<MotionStatus, NUM_ACTUATORS> status_;
     FaultCode fault_;

@@ -30,6 +30,8 @@ MotionController::MotionController()
       currentPositionADC_{},
       targetPositionADC_{},
       targetValid_{},
+      manualPWMActive_{},
+      manualPWMOutput_{},
       state_{},
       status_{},
       fault_(FaultCode::None),
@@ -107,9 +109,39 @@ bool MotionController::moveToPosition(size_t actuatorId, int targetADC)
         return false;
     }
 
+    // MOVE always returns this axis to closed-loop position control.
+    manualPWMActive_[axis] = false;
+    manualPWMOutput_[axis] = 0;
     Serial.println("MOVE COMMAND RECEIVED");
     setTargetPositionADC(axis, targetADC);
     controllerState_ = ControllerState::Moving;
+
+    return true;
+}
+
+bool MotionController::setManualPWM(size_t actuatorId, int pwm)
+{
+    if (actuatorId < 1 || actuatorId > NUM_ACTUATORS ||
+        pwm < -255 || pwm > 255)
+    {
+        return false;
+    }
+
+    const size_t axis = actuatorId - 1;
+
+    if (!ACTUATOR_CONFIGS[axis].configured)
+    {
+        return false;
+    }
+
+    // Manual mode is only for calibration, testing, and maintenance.
+    // It deliberately bypasses position conversion and closed-loop control.
+    clearTarget(axis);
+    manualPWMActive_[axis] = true;
+    manualPWMOutput_[axis] = pwm;
+    state_[axis] = MotionState::Stopped;
+    actuators_[axis].drive(pwm);
+    refreshStatus(axis, pwm);
 
     return true;
 }
@@ -129,6 +161,8 @@ void MotionController::stop(size_t actuatorId)
     }
 
     actuators_[axis].drive(0);
+    manualPWMActive_[axis] = false;
+    manualPWMOutput_[axis] = 0;
     clearTarget(axis);
     state_[axis] = MotionState::Stopped;
 }
@@ -160,6 +194,15 @@ void MotionController::update()
         }
 
         currentPositionADC_[i] = actuators_[i].readPositionADC();
+
+        if (manualPWMActive_[i])
+        {
+            // Keep applying direct PWM until PWM, MOVE, or STOP changes it.
+            actuators_[i].drive(manualPWMOutput_[i]);
+            state_[i] = MotionState::Stopped;
+            refreshStatus(i, manualPWMOutput_[i]);
+            continue;
+        }
 
         const int output = controlAlgorithm_.computeOutput(
             currentPositionADC_[i],
@@ -271,6 +314,8 @@ void MotionController::setFault(FaultCode fault)
         }
 
         clearTarget(i);
+        manualPWMActive_[i] = false;
+        manualPWMOutput_[i] = 0;
         state_[i] = MotionState::Stopped;
         refreshStatus(i, 0);
     }

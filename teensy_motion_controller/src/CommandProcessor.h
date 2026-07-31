@@ -1,10 +1,14 @@
 #pragma once
 
+#include "Commands/BottomCommand.h"
+#include "Commands/HomeCommand.h"
 #include "Commands/ICommand.h"
 #include "Commands/MoveCommand.h"
 #include "Commands/PingCommand.h"
+#include "Commands/PWMCommand.h"
 #include "Commands/StatusCommand.h"
 #include "Commands/StopCommand.h"
+#include "Commands/TopCommand.h"
 #include "Commands/VersionCommand.h"
 #include "Packet.h"
 
@@ -23,5 +27,9 @@ private:
     StatusCommand statusCommand_;
     StopCommand stopCommand_;
     MoveCommand moveCommand_;
-    ICommand* commands_[5];
+    PWMCommand pwmCommand_;
+    TopCommand topCommand_;
+    BottomCommand bottomCommand_;
+    HomeCommand homeCommand_;
+    ICommand* commands_[9];
 };
