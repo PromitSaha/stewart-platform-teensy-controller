@@ -4,8 +4,10 @@
 #include "Commands/HomeCommand.h"
 #include "Commands/ICommand.h"
 #include "Commands/MoveCommand.h"
+#include "Commands/MoveAllCommand.h"
 #include "Commands/PingCommand.h"
 #include "Commands/PWMCommand.h"
+#include "Commands/PWMAllCommand.h"
 #include "Commands/StatusCommand.h"
 #include "Commands/StopCommand.h"
 #include "Commands/TopCommand.h"
@@ -31,5 +33,7 @@ private:
     TopCommand topCommand_;
     BottomCommand bottomCommand_;
     HomeCommand homeCommand_;
-    ICommand* commands_[9];
+    MoveAllCommand moveAllCommand_;
+    PWMAllCommand pwmAllCommand_;
+    ICommand* commands_[11];
 };

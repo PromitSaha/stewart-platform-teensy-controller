@@ -13,6 +13,8 @@ CommandProcessor::CommandProcessor(
       topCommand_(motionController),
       bottomCommand_(motionController),
       homeCommand_(motionController),
+      moveAllCommand_(motionController),
+      pwmAllCommand_(motionController),
       commands_{
           &pingCommand_,
           &versionCommand_,
@@ -22,7 +24,9 @@ CommandProcessor::CommandProcessor(
           &pwmCommand_,
           &topCommand_,
           &bottomCommand_,
-          &homeCommand_}
+          &homeCommand_,
+          &moveAllCommand_,
+          &pwmAllCommand_}
 {
 }
 

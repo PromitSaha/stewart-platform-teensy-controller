@@ -32,28 +32,28 @@ void loop()
 
     motionController.update();
 
-    // static uint32_t lastPrint = 0;
+    static uint32_t lastPrint = 0;
 
-    // if (millis() - lastPrint >= 100)
-    // {
-    //     lastPrint = millis();
+    if (millis() - lastPrint >= 100)
+    {
+        lastPrint = millis();
 
-    //     for (size_t actuatorId = 1;
-    //          actuatorId <= NUM_ACTUATORS;
-    //          ++actuatorId)
-    //     {
-    //         Serial.print("A");
-    //         Serial.print(actuatorId);
-    //         Serial.print(": ");
-    //         Serial.print(
-    //             motionController.status(actuatorId).currentPositionADC);
+        for (size_t actuatorId = 1;
+             actuatorId <= NUM_ACTUATORS;
+             ++actuatorId)
+        {
+            Serial.print("A");
+            Serial.print(actuatorId);
+            Serial.print(": ");
+            Serial.print(
+                motionController.status(actuatorId).currentPositionADC);
 
-    //         if (actuatorId < NUM_ACTUATORS)
-    //         {
-    //             Serial.print("  ");
-    //         }
-    //     }
+            if (actuatorId < NUM_ACTUATORS)
+            {
+                Serial.print("  ");
+            }
+        }
 
-    //     Serial.println("");
-    // }
+        Serial.println("");
+    }
 }
