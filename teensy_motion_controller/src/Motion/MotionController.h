@@ -5,6 +5,7 @@
 #include "../Config.h"
 #include "Actuator.h"
 #include "ControlAlgorithm.h"
+#include "TrajectoryGenerator.h"
 
 enum class MotionState
 {
@@ -96,16 +97,20 @@ private:
     std::array<Actuator, NUM_ACTUATORS> actuators_;
     std::array<int, NUM_ACTUATORS> currentPositionADC_;
     std::array<int, NUM_ACTUATORS> targetPositionADC_;
+    std::array<int, NUM_ACTUATORS> controlTargetADC_;
     std::array<bool, NUM_ACTUATORS> targetValid_;
     std::array<bool, NUM_ACTUATORS> manualPWMActive_;
     std::array<int, NUM_ACTUATORS> manualPWMOutput_;
     std::array<MotionState, NUM_ACTUATORS> state_;
     std::array<MotionStatus, NUM_ACTUATORS> status_;
+    std::array<TrajectoryGenerator, NUM_ACTUATORS> trajectories_;
+    std::array<float, NUM_ACTUATORS> trajectoryMaximumVelocity_;
     FaultCode fault_;
     ControllerState controllerState_;
     ControlAlgorithm controlAlgorithm_;
     int homePositionADC_;
     bool homed_;
+    uint32_t lastTrajectoryUpdateMicros_;
 
     void refreshStatus(size_t actuator, int driveOutputPWM);
 };

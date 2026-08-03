@@ -5,5 +5,7 @@ class ControlAlgorithm
 public:
     int computeOutput(int currentPositionADC,
                       int targetPositionADC,
-                      bool targetValid);
+                      bool targetValid,
+                      float desiredVelocityADCPerSecond,
+                      float maximumVelocityADCPerSecond);
 };

@@ -47,7 +47,9 @@ void logControlUpdate(int currentADC,
 
 int ControlAlgorithm::computeOutput(int currentPositionADC,
                                     int targetPositionADC,
-                                    bool targetValid)
+                                    bool targetValid,
+                                    float desiredVelocityADCPerSecond,
+                                    float maximumVelocityADCPerSecond)
 {
     if (!targetValid)
     {
@@ -55,26 +57,59 @@ int ControlAlgorithm::computeOutput(int currentPositionADC,
     }
 
     const int error = targetPositionADC - currentPositionADC;
+    const bool trajectoryMoving =
+        std::fabs(desiredVelocityADCPerSecond) > 0.01f &&
+        maximumVelocityADCPerSecond > 0.0f;
 
-    // Scale PWM with position error, while preserving enough output
-    // to move the actuator and limiting the maximum drive.
-    const float proportionalPWM =
-        POSITION_KP * static_cast<float>(std::abs(error));
-    const float clampedPWM = std::clamp(
-        proportionalPWM,
-        static_cast<float>(MIN_MOVE_PWM),
+    if (!trajectoryMoving &&
+        std::abs(error) <= POSITION_TOLERANCE_ADC)
+    {
+        logControlUpdate(currentPositionADC,
+                         targetPositionADC,
+                         error,
+                         0.0f,
+                         0);
+        return 0;
+    }
+
+    float velocityFeedforward = 0.0f;
+    if (trajectoryMoving)
+    {
+        const float normalizedVelocity = std::clamp(
+            std::fabs(desiredVelocityADCPerSecond) /
+                maximumVelocityADCPerSecond,
+            0.0f,
+            1.0f);
+        const float feedforwardMagnitude =
+            static_cast<float>(MIN_MOVE_PWM) +
+            normalizedVelocity *
+                static_cast<float>(MAX_MOVE_PWM - MIN_MOVE_PWM);
+        velocityFeedforward = std::copysign(
+            feedforwardMagnitude, desiredVelocityADCPerSecond);
+    }
+
+    const float positionCorrection =
+        POSITION_KP * static_cast<float>(error);
+    const float rawPWM = velocityFeedforward + positionCorrection;
+    float clampedPWM = std::clamp(
+        rawPWM,
+        -static_cast<float>(MAX_MOVE_PWM),
         static_cast<float>(MAX_MOVE_PWM));
-    const int pwm = static_cast<int>(std::lround(clampedPWM));
 
-    const int output =
-        std::abs(error) <= POSITION_TOLERANCE_ADC
-            ? 0
-            : (error > 0 ? pwm : -pwm);
+    // Any nonzero correction must overcome actuator static friction.
+    if (clampedPWM != 0.0f &&
+        std::fabs(clampedPWM) < static_cast<float>(MIN_MOVE_PWM))
+    {
+        clampedPWM = std::copysign(
+            static_cast<float>(MIN_MOVE_PWM), clampedPWM);
+    }
+
+    const int output = static_cast<int>(std::lround(clampedPWM));
 
     logControlUpdate(currentPositionADC,
                      targetPositionADC,
                      error,
-                     proportionalPWM,
+                     rawPWM,
                      output);
 
     return output;

@@ -2,6 +2,10 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+
 namespace
 {
 constexpr size_t ACTUATOR_6_INDEX = 5;
@@ -29,16 +33,20 @@ MotionController::MotionController()
                    ACTUATOR_CONFIGS[5].potPin)},
       currentPositionADC_{},
       targetPositionADC_{},
+      controlTargetADC_{},
       targetValid_{},
       manualPWMActive_{},
       manualPWMOutput_{},
       state_{},
       status_{},
+      trajectories_{},
+      trajectoryMaximumVelocity_{},
       fault_(FaultCode::None),
       controllerState_(ControllerState::Startup),
       controlAlgorithm_(),
       homePositionADC_(0),
-      homed_(false)
+      homed_(false),
+      lastTrajectoryUpdateMicros_(0)
 {
     state_.fill(MotionState::Idle);
     status_.fill(
@@ -55,6 +63,7 @@ void MotionController::initialize()
         }
     }
 
+    lastTrajectoryUpdateMicros_ = micros();
     controllerState_ = ControllerState::Idle;
 }
 
@@ -112,8 +121,26 @@ bool MotionController::moveToPosition(size_t actuatorId, int targetADC)
     // MOVE always returns this axis to closed-loop position control.
     manualPWMActive_[axis] = false;
     manualPWMOutput_[axis] = 0;
+    currentPositionADC_[axis] = actuators_[axis].readPositionADC();
     Serial.println("MOVE COMMAND RECEIVED");
     setTargetPositionADC(axis, targetADC);
+
+    const float actuatorSpan = static_cast<float>(
+        ACTUATOR_CONFIGS[axis].maxADC -
+        ACTUATOR_CONFIGS[axis].minADC);
+    const float maximumVelocity =
+        actuatorSpan /
+        (TRAJECTORY_FULL_STROKE_SECONDS - TRAJECTORY_RAMP_SECONDS);
+    const float acceleration =
+        maximumVelocity / TRAJECTORY_RAMP_SECONDS;
+
+    trajectoryMaximumVelocity_[axis] = maximumVelocity;
+    controlTargetADC_[axis] = currentPositionADC_[axis];
+    trajectories_[axis].start(
+        static_cast<float>(currentPositionADC_[axis]),
+        static_cast<float>(targetADC),
+        maximumVelocity,
+        acceleration);
     controllerState_ = ControllerState::Moving;
 
     return true;
@@ -186,6 +213,12 @@ void MotionController::update()
         return;
     }
 
+    const uint32_t nowMicros = micros();
+    float deltaSeconds = static_cast<float>(
+        nowMicros - lastTrajectoryUpdateMicros_) / 1000000.0f;
+    lastTrajectoryUpdateMicros_ = nowMicros;
+    deltaSeconds = std::min(deltaSeconds, 0.05f);
+
     for (size_t i = 0; i < NUM_ACTUATORS; ++i)
     {
         if (!ACTUATOR_CONFIGS[i].configured)
@@ -193,7 +226,14 @@ void MotionController::update()
             continue;
         }
 
-        currentPositionADC_[i] = actuators_[i].readPositionADC();
+        long adcSum = 0;
+        for (size_t sample = 0; sample < POSITION_ADC_SAMPLES; ++sample)
+        {
+            adcSum += actuators_[i].readPositionADC();
+        }
+        currentPositionADC_[i] = static_cast<int>(
+            (adcSum + static_cast<long>(POSITION_ADC_SAMPLES / 2)) /
+            static_cast<long>(POSITION_ADC_SAMPLES));
 
         if (manualPWMActive_[i])
         {
@@ -204,25 +244,55 @@ void MotionController::update()
             continue;
         }
 
-        const int output = controlAlgorithm_.computeOutput(
-            currentPositionADC_[i],
-            targetPositionADC_[i],
-            targetValid_[i]);
-
-        if (!hasTarget(i))
+        if (hasTarget(i))
         {
-            actuators_[i].drive(output);
-            state_[i] = MotionState::Idle;
+            if (trajectories_[i].active())
+            {
+                controlTargetADC_[i] = static_cast<int>(std::lround(
+                    trajectories_[i].update(deltaSeconds)));
+            }
+            else
+            {
+                controlTargetADC_[i] = targetPositionADC_[i];
+            }
+        }
+
+        const bool trajectoryActive = trajectories_[i].active();
+        const float desiredVelocity = trajectories_[i].velocity();
+
+        const int positionError =
+            controlTargetADC_[i] - currentPositionADC_[i];
+
+        // Once reached, retain the target and hold the motor stopped until
+        // drift exceeds the wider restart threshold. This hysteresis prevents
+        // ADC noise from rapidly switching the motor on and off.
+        if (hasTarget(i) &&
+            !trajectoryActive &&
+            state_[i] == MotionState::TargetReached &&
+            std::abs(positionError) < POSITION_RESTART_ERROR_ADC)
+        {
+            actuators_[i].drive(0);
             controllerState_ = ControllerState::Idle;
-            refreshStatus(i, output);
+            refreshStatus(i, 0);
             continue;
         }
 
+        if (!hasTarget(i))
+        {
+            actuators_[i].drive(0);
+            state_[i] = MotionState::Idle;
+            controllerState_ = ControllerState::Idle;
+            refreshStatus(i, 0);
+            continue;
+        }
+
+        const int absoluteError = std::abs(positionError);
+
         const bool movingTowardMinimum =
-            output < 0 &&
+            positionError < 0 &&
             currentPositionADC_[i] <= ACTUATOR_CONFIGS[i].minADC;
         const bool movingTowardMaximum =
-            output > 0 &&
+            positionError > 0 &&
             currentPositionADC_[i] >= ACTUATOR_CONFIGS[i].maxADC;
 
         if (movingTowardMinimum || movingTowardMaximum)
@@ -234,6 +304,23 @@ void MotionController::update()
             refreshStatus(i, 0);
             continue;
         }
+
+        if (!trajectoryActive &&
+            absoluteError <= POSITION_TOLERANCE_ADC)
+        {
+            actuators_[i].drive(0);
+            state_[i] = MotionState::TargetReached;
+            controllerState_ = ControllerState::Idle;
+            refreshStatus(i, 0);
+            continue;
+        }
+
+        const int output = controlAlgorithm_.computeOutput(
+            currentPositionADC_[i],
+            controlTargetADC_[i],
+            targetValid_[i],
+            desiredVelocity,
+            trajectoryMaximumVelocity_[i]);
 
         actuators_[i].drive(output);
 
@@ -251,7 +338,8 @@ void MotionController::update()
         }
         else
         {
-            clearTarget(i);
+            // Keep the target active so position control can correct any
+            // later settling, backlash, or externally applied movement.
             state_[i] = MotionState::TargetReached;
             controllerState_ = ControllerState::Idle;
             refreshStatus(i, output);
@@ -283,6 +371,7 @@ int MotionController::targetPositionADC(size_t actuator) const
 void MotionController::clearTarget(size_t actuator)
 {
     targetValid_[actuator] = false;
+    trajectories_[actuator].stop();
 }
 
 MotionState MotionController::state(size_t actuator) const
