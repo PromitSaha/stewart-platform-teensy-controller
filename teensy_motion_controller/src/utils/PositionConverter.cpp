@@ -14,11 +14,72 @@ struct CalibrationPoint
     int adc;
 };
 
-constexpr size_t ACTUATOR_6_ID = 6;
+using CalibrationTable = std::array<CalibrationPoint, 9>;
+
+// Manually measured tables use one shared piecewise interpolation path.
+constexpr CalibrationTable ACTUATOR_1_CALIBRATION = {{
+    {0.0f, 55},
+    {25.0f, 125},
+    {50.0f, 232},
+    {75.0f, 333},
+    {100.0f, 438},
+    {125.0f, 543},
+    {150.0f, 648},
+    {175.0f, 753},
+    {202.0f, 866},
+}};
+
+constexpr CalibrationTable ACTUATOR_2_CALIBRATION = {{
+    {0.0f, 87},
+    {25.0f, 156},
+    {50.0f, 263},
+    {75.0f, 368},
+    {100.0f, 473},
+    {125.0f, 578},
+    {150.0f, 685},
+    {175.0f, 787},
+    {202.0f, 900},
+}};
+
+constexpr CalibrationTable ACTUATOR_3_CALIBRATION = {{
+    {0.0f, 2},
+    {25.0f, 73},
+    {50.0f, 179},
+    {75.0f, 282},
+    {100.0f, 390},
+    {125.0f, 494},
+    {150.0f, 600},
+    {175.0f, 703},
+    {202.0f, 818},
+}};
+
+constexpr CalibrationTable ACTUATOR_4_CALIBRATION = {{
+    {0.0f, 86},
+    {25.0f, 155},
+    {50.0f, 260},
+    {75.0f, 366},
+    {100.0f, 472},
+    {125.0f, 575},
+    {150.0f, 683},
+    {175.0f, 786},
+    {202.0f, 900},
+}};
+
+constexpr CalibrationTable ACTUATOR_5_CALIBRATION = {{
+    {0.0f, 88},
+    {25.0f, 152},
+    {50.0f, 257},
+    {75.0f, 362},
+    {100.0f, 468},
+    {125.0f, 572},
+    {150.0f, 679},
+    {175.0f, 782},
+    {202.0f, 896},
+}};
 
 // Manually measured actuator 6 calibration. Piecewise interpolation preserves
 // local sensor behavior instead of assuming one linear slope over the stroke.
-constexpr std::array<CalibrationPoint, 9> ACTUATOR_6_CALIBRATION = {{
+constexpr CalibrationTable ACTUATOR_6_CALIBRATION = {{
     {0.0f, 88},
     {25.0f, 157},
     {50.0f, 263},
@@ -40,25 +101,53 @@ float interpolate(float input,
     return output0 + ratio * (output1 - output0);
 }
 
-int actuator6MMToADC(float mm)
+const CalibrationTable* calibrationFor(size_t actuatorId)
 {
-    if (mm <= ACTUATOR_6_CALIBRATION.front().mm)
+    if (actuatorId == 1)
     {
-        return ACTUATOR_6_CALIBRATION.front().adc;
+        return &ACTUATOR_1_CALIBRATION;
+    }
+    if (actuatorId == 2)
+    {
+        return &ACTUATOR_2_CALIBRATION;
+    }
+    if (actuatorId == 3)
+    {
+        return &ACTUATOR_3_CALIBRATION;
+    }
+    if (actuatorId == 4)
+    {
+        return &ACTUATOR_4_CALIBRATION;
+    }
+    if (actuatorId == 5)
+    {
+        return &ACTUATOR_5_CALIBRATION;
+    }
+    if (actuatorId == 6)
+    {
+        return &ACTUATOR_6_CALIBRATION;
+    }
+    return nullptr;
+}
+
+int calibratedMMToADC(const CalibrationTable& table, float mm)
+{
+    if (mm <= table.front().mm)
+    {
+        return table.front().adc;
     }
 
-    if (mm >= ACTUATOR_6_CALIBRATION.back().mm)
+    if (mm >= table.back().mm)
     {
-        return ACTUATOR_6_CALIBRATION.back().adc;
+        return table.back().adc;
     }
 
-    for (size_t i = 1; i < ACTUATOR_6_CALIBRATION.size(); ++i)
+    for (size_t i = 1; i < table.size(); ++i)
     {
-        const CalibrationPoint& upper = ACTUATOR_6_CALIBRATION[i];
+        const CalibrationPoint& upper = table[i];
         if (mm <= upper.mm)
         {
-            const CalibrationPoint& lower =
-                ACTUATOR_6_CALIBRATION[i - 1];
+            const CalibrationPoint& lower = table[i - 1];
             const float adc = interpolate(
                 mm,
                 lower.mm,
@@ -69,28 +158,27 @@ int actuator6MMToADC(float mm)
         }
     }
 
-    return ACTUATOR_6_CALIBRATION.back().adc;
+    return table.back().adc;
 }
 
-float actuator6ADCToMM(int adc)
+float calibratedADCToMM(const CalibrationTable& table, int adc)
 {
-    if (adc <= ACTUATOR_6_CALIBRATION.front().adc)
+    if (adc <= table.front().adc)
     {
-        return ACTUATOR_6_CALIBRATION.front().mm;
+        return table.front().mm;
     }
 
-    if (adc >= ACTUATOR_6_CALIBRATION.back().adc)
+    if (adc >= table.back().adc)
     {
-        return ACTUATOR_6_CALIBRATION.back().mm;
+        return table.back().mm;
     }
 
-    for (size_t i = 1; i < ACTUATOR_6_CALIBRATION.size(); ++i)
+    for (size_t i = 1; i < table.size(); ++i)
     {
-        const CalibrationPoint& upper = ACTUATOR_6_CALIBRATION[i];
+        const CalibrationPoint& upper = table[i];
         if (adc <= upper.adc)
         {
-            const CalibrationPoint& lower =
-                ACTUATOR_6_CALIBRATION[i - 1];
+            const CalibrationPoint& lower = table[i - 1];
             return interpolate(
                 static_cast<float>(adc),
                 static_cast<float>(lower.adc),
@@ -100,15 +188,16 @@ float actuator6ADCToMM(int adc)
         }
     }
 
-    return ACTUATOR_6_CALIBRATION.back().mm;
+    return table.back().mm;
 }
 }
 
 int PositionConverter::mmToADC(size_t actuatorId, float mm)
 {
-    if (actuatorId == ACTUATOR_6_ID)
+    const CalibrationTable* calibration = calibrationFor(actuatorId);
+    if (calibration != nullptr)
     {
-        return actuator6MMToADC(mm);
+        return calibratedMMToADC(*calibration, mm);
     }
 
     const ActuatorConfig& config = ACTUATOR_CONFIGS[actuatorId - 1];
@@ -129,9 +218,10 @@ int PositionConverter::mmToADC(size_t actuatorId, float mm)
 
 float PositionConverter::adcToMM(size_t actuatorId, int adc)
 {
-    if (actuatorId == ACTUATOR_6_ID)
+    const CalibrationTable* calibration = calibrationFor(actuatorId);
+    if (calibration != nullptr)
     {
-        return actuator6ADCToMM(adc);
+        return calibratedADCToMM(*calibration, adc);
     }
 
     const ActuatorConfig& config = ACTUATOR_CONFIGS[actuatorId - 1];

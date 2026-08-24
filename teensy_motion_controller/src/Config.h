@@ -33,7 +33,7 @@ constexpr auto FIRMWARE_VERSION = "Stewart Motion Controller v1.0";
 
 constexpr float POSITION_KP = 1.0f;
 constexpr int MIN_MOVE_PWM = 60;
-constexpr int MAX_MOVE_PWM = 220;
+constexpr int MAX_MOVE_PWM = 145;
 constexpr int HOMING_PWM = 50;
 constexpr float ACTUATOR_MIN_MM = 0.0f;
 constexpr float ACTUATOR_MAX_MM = 202.0f;

@@ -31,6 +31,11 @@ KEY_BINDINGS = {
     "h": (6, -1),
 }
 
+MOVE_ALL_BINDINGS = {
+    "1": 30,
+    "2": 100,
+}
+
 
 class KeyboardJogController:
     def __init__(
@@ -44,6 +49,7 @@ class KeyboardJogController:
         self._pwm = pwm
         self._show_serial = show_serial
         self._pressed: set[str] = set()
+        self._move_all_pressed: set[str] = set()
         self._outputs = [0] * 6
         self._serial_lock = threading.Lock()
         self._running = threading.Event()
@@ -87,6 +93,19 @@ class KeyboardJogController:
             return None
 
         character = self._character(key)
+        if character in MOVE_ALL_BINDINGS:
+            if character in self._move_all_pressed:
+                return None
+
+            self._move_all_pressed.add(character)
+            self._pressed.clear()
+            self._outputs = [0] * 6
+            position = MOVE_ALL_BINDINGS[character]
+            positions = " ".join([str(position)] * 6)
+            self._send(f"MOVEALL {positions}")
+            print(f"All actuators: MOVE {position} mm")
+            return None
+
         if character not in KEY_BINDINGS or character in self._pressed:
             return None
 
@@ -97,6 +116,11 @@ class KeyboardJogController:
 
     def _on_release(self, key: keyboard.Key | keyboard.KeyCode) -> None:
         character = self._character(key)
+
+        if character in self._move_all_pressed:
+            self._move_all_pressed.remove(character)
+            return
+
         if character not in KEY_BINDINGS or character not in self._pressed:
             return
 
@@ -130,6 +154,7 @@ class KeyboardJogController:
 
     def _emergency_stop(self) -> None:
         self._pressed.clear()
+        self._move_all_pressed.clear()
         self._outputs = [0] * 6
         if self._serial.is_open:
             self._send("STOP")
@@ -162,6 +187,8 @@ class KeyboardJogController:
         print("Actuator 4: R extend, F retract")
         print("Actuator 5: T extend, G retract")
         print("Actuator 6: Y extend, H retract")
+        print("1: move all actuators to 30 mm")
+        print("2: move all actuators to 100 mm")
         print("Space: stop all")
         print("Escape: stop all and exit")
 
@@ -172,8 +199,11 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--port",
-        required=True,
-        help="Teensy serial port, for example /dev/ttyACM0",
+        default="/dev/teensy-motion",
+        help=(
+            "Teensy serial port "
+            "(default: /dev/teensy-motion)"
+        ),
     )
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument(
